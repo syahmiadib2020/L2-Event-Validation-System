@@ -1,0 +1,19 @@
+[theme]
+base = "dark"
+primaryColor = "#E0A758"
+backgroundColor = "#1E252E"
+secondaryBackgroundColor = "#232B35"
+textColor = "#C9D1D9"
+borderColor = "#333D49"
+dataframeBorderColor = "#333D49"
+dataframeHeaderBackgroundColor = "#232B35"
+linkColor = "#E0A758"
+greenColor = "#6FBA8C"
+redColor = "#D9756B"
+orangeColor = "#E0A758"
+baseRadius = "0"
+buttonRadius = "0"
+font = "monospace"
+
+[client]
+toolbarMode = "minimal"
