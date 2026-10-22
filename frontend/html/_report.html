@@ -1,6 +1,6 @@
 {% set r = result %}
 <article class="report">
-  <header class="report-heading"><h2>K2 Crash Analysis Report</h2><p>EDAG Holding Sdn Bhd · {{ r.get('analysis_date', '') }}</p></header>
+  <header class="report-heading"><h2>K2 Crash Analysis Report</h2><p>Final Year Project · {{ r.get('analysis_date', '') }}</p></header>
   <p class="verdict {{ 'relevant' if r.get('is_relevant') else 'not-relevant' }}">{{ 'Reporting relevant' if r.get('is_relevant') else 'Not reporting relevant' }} · {{ r.get('classification', 'N/A') }}</p>
   <h3>Event information</h3>
   <dl class="details-grid">

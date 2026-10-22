@@ -1,6 +1,6 @@
 """
 Automated L2 Event Validation Engine
-EDAG Holding Sdn Bhd - FYP Adib Syahmi 2023114045
+Final Year Project - Adib Syahmi 2023114045
 
 Required files (4):
   1. Active Control  (ACNS, Warning State, HOO130, is_hoo_active)

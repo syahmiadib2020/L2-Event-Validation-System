@@ -1,6 +1,6 @@
 """
 E-Call / CDC timestamp parsing and Germany local-time <-> UTC conversion.
-EDAG Holding Sdn Bhd - FYP Adib Syahmi 2023114045
+Final Year Project - Adib Syahmi 2023114045
 """
 
 import re

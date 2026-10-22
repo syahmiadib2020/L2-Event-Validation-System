@@ -1,6 +1,6 @@
 # L2 Event Validator
 
-Final year project by Adib Syahmi Bin Azman (2023114045), for the L2 event analysis workflow at EDAG Holding Sdn Bhd.
+Final year project by Adib Syahmi Bin Azman (2023114045), focused on L2 event validation and reporting.
 
 The website uses HTML, CSS and JavaScript for its interface. Flask connects the pages to the Python validation engine, SQLite database and PDF generator.
 

@@ -1,7 +1,7 @@
 import math
 """
-PDF Report Generator — EDAG OneNote Format
-EDAG Holding Sdn Bhd - FYP Adib Syahmi 2023114045
+PDF Report Generator
+Final Year Project - Adib Syahmi 2023114045
 """
 
 import io
@@ -137,7 +137,7 @@ def _fmt_gap_label(seconds):
 
 
 def _time_range_visual(result, W):
-    """Schematic timeline matching the EDAG reference diagram: the E-Call (local
+    """Schematic timeline showing the E-Call (local
     time received) box sits at the top, with the CDC UTC time and E-Call UTC time
     plotted on a blue time axis and connected by vertical arrows, the gap between
     them labelled by a grey dashed double-arrow. Not drawn to scale — the gap is a
@@ -288,7 +288,7 @@ def generate_pdf_report(result, buffer=None):
     # Header
     hdr = Table([[
         Paragraph("K2 Crash Analysis Report", st["page_title"]),
-        Paragraph(f"Generated: {result.analysis_date}  |  EDAG Holding Sdn Bhd", st["page_sub"]),
+        Paragraph(f"Generated: {result.analysis_date}  |  Final Year Project", st["page_sub"]),
     ]], colWidths=[W*0.6, W*0.4])
     hdr.setStyle(TableStyle([
         ("BACKGROUND",(0,0),(-1,-1),NAVY),
@@ -572,8 +572,8 @@ def generate_pdf_report(result, buffer=None):
     story.append(HRFlowable(width=W, thickness=0.5, color=MID))
     story.append(Spacer(1, 0.15*cm))
     story.append(Paragraph(
-        f"Automated L2 Event Validation and Reporting System  •  EDAG Holding Sdn Bhd  •  "
-        f"Report generated: {result.analysis_date}  •  For regulatory compliance use only.",
+        f"L2 Event Validation and Reporting System  •  Final Year Project  •  "
+        f"Report generated: {result.analysis_date}  •  Academic project report.",
         st["footer"]))
 
     doc.build(story)
@@ -609,7 +609,7 @@ def generate_pdf_report_with_dashboard(result, dashboard_data=None, buffer=None)
     # Header
     hdr = Table([[
         Paragraph("K2 Crash Analysis Report", st["page_title"]),
-        Paragraph(f"Generated: {result.analysis_date}  |  EDAG Holding Sdn Bhd", st["page_sub"]),
+        Paragraph(f"Generated: {result.analysis_date}  |  Final Year Project", st["page_sub"]),
     ]], colWidths=[W*0.6, W*0.4])
     hdr.setStyle(TableStyle([
         ("BACKGROUND",(0,0),(-1,-1),NAVY),
@@ -858,8 +858,8 @@ def generate_pdf_report_with_dashboard(result, dashboard_data=None, buffer=None)
     story.append(HRFlowable(width=W, thickness=0.5, color=MID))
     story.append(Spacer(1, 0.15*cm))
     story.append(Paragraph(
-        f"Automated L2 Event Validation and Reporting System  •  EDAG Holding Sdn Bhd  •  "
-        f"Report generated: {result.analysis_date}  •  For regulatory compliance use only.", st["footer"]))
+        f"L2 Event Validation and Reporting System  •  Final Year Project  •  "
+        f"Report generated: {result.analysis_date}  •  Academic project report.", st["footer"]))
 
     doc.build(story)
     buffer.seek(0)

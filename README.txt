@@ -1,6 +1,6 @@
 # L2 Event Validator
 
-A final year project by Adib Syahmi Bin Azman (2023114045), for the L2 event analysis workflow at EDAG Holding Sdn Bhd.
+A final year project by Adib Syahmi Bin Azman (2023114045), focused on L2 event validation and reporting.
 
 The app checks vehicle signal files, classifies L2 events and creates PDF reports. Python handles the backend. HTML, CSS and JavaScript handle the website interface.
 

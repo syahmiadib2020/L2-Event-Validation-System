@@ -1,6 +1,6 @@
 """
 L2 Event Database — SQLite
-EDAG Holding Sdn Bhd - FYP Adib Syahmi 2023114045
+Final Year Project - Adib Syahmi 2023114045
 
 Stores past L2 crash analysis records.
 CRUD: Create, Read, Update, Delete

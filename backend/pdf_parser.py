@@ -1,7 +1,7 @@
 """
 Dashboard PDF Parser
 Extracts metadata and graph section images from K2 Dashboard PDF exports.
-EDAG Holding Sdn Bhd - FYP Adib Syahmi 2023114045
+Final Year Project - Adib Syahmi 2023114045
 """
 
 import re
