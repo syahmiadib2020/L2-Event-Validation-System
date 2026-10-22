@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | L2 Event Validator{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><p class="eyebrow">Overview</p><h1>Dashboard</h1><p>Saved L2 events at a glance.</p></div>
+  <a class="button primary" href="/analysis">New analysis</a>
+</header>
+<section class="metrics" aria-label="Event totals">
+  <article class="metric"><p>Saved events</p><strong>{{ total }}</strong></article>
+  <article class="metric"><p>Reporting relevant</p><strong>{{ relevant }}</strong></article>
+  <article class="metric"><p>Not reporting relevant</p><strong>{{ total - relevant }}</strong></article>
+</section>
+<div class="two-columns">
+  <section class="panel">
+    <h2>Classifications</h2>
+    {% for label, count in counts.items() %}
+    <div class="classification-row"><span>{{ label }}</span><progress value="{{ count }}" max="{{ total if total else 1 }}">{{ count }}</progress><strong>{{ count }}</strong></div>
+    {% endfor %}
+    {% if not total %}<p class="muted">Run an analysis to add your first event.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Recent events</h2>
+    {% if records %}
+    <div class="table-scroll"><table><thead><tr><th>Event</th><th>VAN</th><th>Class</th></tr></thead><tbody>
+      {% for record in records %}<tr><td><a href="/reports?event={{ record.id }}">{{ record.event_id or ('#' ~ record.id) }}</a></td><td>{{ record.van_number or '—' }}</td><td>{{ record.classification }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="empty-state">No saved events yet.</p>{% endif %}
+  </section>
+</div>
+<section class="panel">
+  <h2>How to use</h2>
+  <ol class="steps">
+    <li>Select an analyst and upload the four signal files in <a href="/analysis">Analysis</a>.</li>
+    <li>Add event details and an optional K2 Dashboard PDF.</li>
+    <li>Run validation, review the result, then download the PDF or save the event.</li>
+    <li>Use Event History to search records and edit notes or OneNote links.</li>
+  </ol>
+</section>
+{% endblock %}

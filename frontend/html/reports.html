@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Report View | L2 Event Validator{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports.js') }}" defer></script>{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Documentation</p><h1>Report View</h1><p>Review a saved event and its supporting evidence.</p></div></header>
+<section class="panel">
+{% if records %}
+  <label for="report-event">Saved event</label>
+  <div class="report-picker"><select id="report-event"><option value="">Select an event</option>{% for record in records %}<option value="{{ record.id }}">#{{ record.id }} — {{ record.event_id or record.van_number or 'Unlabelled' }} ({{ record.date_time }})</option>{% endfor %}</select><a id="saved-pdf" class="button" hidden>Download PDF</a></div>
+{% else %}<p class="empty-state">No saved events yet. <a href="/analysis">Run an analysis</a> to get started.</p>{% endif %}
+</section>
+<section id="saved-report" class="panel" hidden></section>
+{% endblock %}

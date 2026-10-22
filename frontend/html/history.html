@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Event History | L2 Event Validator{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/history.js') }}" defer></script>{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Records</p><h1>Event History</h1><p>Find saved results, update details and keep references.</p></div></header>
+<section class="panel">
+  <form id="filters" class="filters">
+    <div><label for="search">Search</label><input id="search" name="search" placeholder="VAN, event, session or analyst"></div>
+    <div><label for="relevance">Relevance</label><select id="relevance" name="relevance"><option>All</option><option>Relevant</option><option>Not Relevant</option></select></div>
+    <div><label for="classification">Classification</label><select id="classification" name="classification"><option>All</option><option>SWA</option><option>eSWA</option><option>ALC</option><option>N/A</option><option>Initiated Only</option><option>Aborted/Completed (no 145-&gt;146 pair)</option></select></div>
+    <div><label for="user">Saved by</label><select id="user" name="user"><option>All</option>{% for user in users %}<option>{{ user }}</option>{% endfor %}</select></div>
+    <button type="submit">Search</button>
+  </form>
+</section>
+<section class="panel">
+  <div class="section-heading"><h2>Saved events</h2><button id="delete-selected" class="danger" disabled>Delete selected</button></div>
+  <p id="record-count" class="muted" aria-live="polite">Loading records…</p>
+  <div class="table-scroll"><table id="events-table"><thead><tr><th><input id="select-all" type="checkbox" aria-label="Select all shown records"></th><th>Event / VAN</th><th>Analysis date</th><th>Analyst</th><th>Relevance</th><th>Class</th><th>Notes / reference</th><th>Actions</th></tr></thead><tbody id="event-rows"></tbody></table></div>
+</section>
+<dialog id="edit-dialog"><form id="edit-form">
+  <h2>Edit record <span id="edit-record-number"></span></h2>
+  <input type="hidden" name="id">
+  <label for="edit-event">Event ID</label><input id="edit-event" name="event_id">
+  <label for="edit-van">VAN number</label><input id="edit-van" name="van_number">
+  <label for="edit-ecall">E-Call date and time</label><input id="edit-ecall" name="safer_email_time">
+  <label for="edit-link">OneNote link</label><input id="edit-link" name="onenote_link" placeholder="https://…">
+  <label for="edit-notes">Notes</label><textarea id="edit-notes" name="notes" rows="4"></textarea>
+  <div class="actions"><button type="submit" class="primary">Save changes</button><button type="button" data-close-dialog>Cancel</button></div>
+</form></dialog>
+{% endblock %}

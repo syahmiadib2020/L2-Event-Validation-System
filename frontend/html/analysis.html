@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Analysis | L2 Event Validator{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/analysis.js') }}" defer></script>{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Validation</p><h1>Analysis</h1><p>Upload signal files and check an L2 event.</p></div></header>
+<section class="panel">
+  <div class="section-heading"><h2>Analyst</h2><button type="button" id="add-analyst">Add analyst</button></div>
+  <label for="analyst">Analyst running this analysis</label>
+  <select id="analyst" name="analyst_id" form="analysis-form" required>
+    <option value="">Select an analyst</option>
+    {% for analyst in analysts %}<option value="{{ analyst.id }}">{{ analyst.name }} ({{ analyst.employee_id }})</option>{% endfor %}
+  </select>
+</section>
+<form id="analysis-form" enctype="multipart/form-data">
+  <div class="analysis-columns">
+    <section class="panel">
+      <h2>Signal files</h2>
+      <p class="muted">Upload one file for each type: Active Control, SWA/Indicator, Is Crash and Airbag Deploy.</p>
+      <label for="signals">Four signal files · CSV, XLSX or XLS</label>
+      <input id="signals" type="file" name="signals" accept=".csv,.xlsx,.xls" multiple required>
+      <ul id="file-list" class="file-list"></ul>
+      <hr>
+      <label for="dashboard">K2 Dashboard PDF <span class="muted">(optional)</span></label>
+      <input id="dashboard" type="file" name="dashboard" accept=".pdf">
+      <p class="help">Includes the PDF's session details and graph screenshots in your report.</p>
+    </section>
+    <section class="panel">
+      <h2>Event details</h2>
+      <label for="event-id">Event ID</label><input id="event-id" name="event_id" placeholder="EVT-2026-0001">
+      <label for="van">VAN number</label><input id="van" name="vehicle_van" placeholder="Vehicle VAN">
+      <label for="time-mode">Time entry</label>
+      <select id="time-mode"><option value="picker">Pick date and time</option><option value="manual">Type manually</option></select>
+      <div id="picker-times">
+        <label for="ecall-picker">E-Call · Germany local time</label><input id="ecall-picker" type="datetime-local" step="1">
+        <label for="cdc-picker">CDC · UTC</label><input id="cdc-picker" type="datetime-local" step="1">
+      </div>
+      <div id="manual-times" hidden>
+        <label for="ecall-manual">E-Call date and time</label><input id="ecall-manual" placeholder="10 June 2026, 20:35:55 CEST">
+        <label for="cdc-manual">CDC date and time (UTC)</label><input id="cdc-manual" placeholder="10 June 2026, 18:35:46">
+      </div>
+      <p class="help">E-Call is converted from Germany local time to UTC. Leave unknown times blank.</p>
+    </section>
+  </div>
+  <div class="actions"><button id="run-validation" class="primary" type="submit">Run validation</button><button id="reset-analysis" type="reset">Reset analysis</button><span id="analysis-status" role="status"></span></div>
+</form>
+<section id="analysis-result" class="panel" hidden>
+  <div class="section-heading"><h2>Validation result</h2><div class="actions"><a id="download-report" class="button" href="#">Download PDF</a><button id="save-event" class="primary">Save event</button></div></div>
+  <div id="result-content"></div>
+</section>
+<dialog id="analyst-dialog">
+  <form id="analyst-form">
+    <h2>Add analyst</h2>
+    <label for="analyst-name">Name</label><input id="analyst-name" name="name" required maxlength="150">
+    <label for="employee-id">Employee ID</label><input id="employee-id" name="employee_id" required maxlength="100">
+    <div class="actions"><button type="submit" class="primary">Save analyst</button><button type="button" data-close-dialog>Cancel</button></div>
+  </form>
+</dialog>
+{% endblock %}

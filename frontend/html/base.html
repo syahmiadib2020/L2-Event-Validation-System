@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ session.csrf_token }}">
+  <title>{% block title %}L2 Event Validator{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/common.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/">L2 Event Validator</a>
+    <p class="brand-note">Event analysis &amp; reporting</p>
+    <nav aria-label="Main navigation">
+      <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Dashboard</a>
+      <a href="/analysis" {% if request.path == '/analysis' %}aria-current="page"{% endif %}>Analysis</a>
+      <a href="/event-history" {% if request.path == '/event-history' %}aria-current="page"{% endif %}>Event History</a>
+      <a href="/reports" {% if request.path == '/reports' %}aria-current="page"{% endif %}>Report View</a>
+    </nav>
+    <div class="project-info">
+      <strong>Final Year Project</strong>
+      <p>Adib Syahmi Bin Azman<br>2023114045</p>
+      <p>EDAG Holding Sdn Bhd</p>
+    </div>
+  </aside>
+  <main id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+  <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
