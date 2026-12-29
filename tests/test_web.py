@@ -44,7 +44,8 @@ class WebTests(unittest.TestCase):
 
     def test_pages_and_assets(self):
         for url in ['/', '/analysis', '/event-history', '/reports', '/static/css/style.css',
-                    '/static/js/common.js', '/static/js/analysis.js', '/static/js/history.js', '/static/js/reports.js']:
+                    '/static/js/common.js', '/static/js/timeline.js', '/static/js/analysis.js',
+                    '/static/js/history.js', '/static/js/reports.js']:
             with self.subTest(url=url):
                 with self.client.get(url) as response:
                     self.assertEqual(response.status_code, 200)
@@ -150,6 +151,70 @@ class WebTests(unittest.TestCase):
             self.assertTrue(any(page.get_images() for page in document))
         record_id = self.client.post(f'/api/analyses/{token}/save', headers=self.headers).json['id']
         self.assertEqual(self.client.get(f'/api/events/{record_id}/pdf').status_code, 200)
+
+    def test_inspect_samples_patch_save_and_csv_export(self):
+        # Inspect signal files
+        inspect_resp = self.client.post('/api/inspect-files', data={
+            'signals': [
+                (io.BytesIO((ROOT / 'sample_files' / 'SWA_01_Active_Control.csv').read_bytes()), 'SWA_01_Active_Control.csv'),
+                (io.BytesIO(b'bad,header\n1,2\n'), 'unknown.csv'),
+            ],
+        }, headers=self.headers)
+        self.assertEqual(inspect_resp.status_code, 200)
+        inspected = inspect_resp.json['files']
+        self.assertTrue(inspected[0]['ok'])
+        self.assertEqual(inspected[0]['slot'], 'active_control')
+        self.assertFalse(inspected[1]['ok'])
+
+        # Sample listing and sample analysis
+        samples = self.client.get('/api/samples').json['samples']
+        self.assertIn('SWA_01', samples)
+        bad_sample = self.client.post('/api/analyses/sample', json={
+            'prefix': '../secret', 'analyst_id': self.analyst,
+        }, headers=self.headers)
+        self.assertEqual(bad_sample.status_code, 400)
+
+        sample_run = self.client.post('/api/analyses/sample', json={
+            'prefix': 'SWA_01', 'analyst_id': self.analyst, 'event_id': 'EVT-01', 'vehicle_van': 'VAN-01',
+        }, headers=self.headers)
+        self.assertEqual(sample_run.status_code, 201)
+        token = sample_run.json['token']
+
+        # Non-destructive metadata patch
+        patched = self.client.patch(f'/api/analyses/{token}', json={
+            'event_id': '=EVT-PATCHED', 'vehicle_van': 'VAN-99',
+            'safer_email_time': '2026-06-10T20:35:55', 'cdc_utc_time': '2026-06-10T18:35:46',
+        }, headers=self.headers)
+        self.assertEqual(patched.status_code, 200)
+        self.assertEqual(patched.json['result']['event_id'], '=EVT-PATCHED')
+        self.assertEqual(patched.json['result']['utc_gap_seconds'], 9)
+
+        # Save with inline notes and OneNote link
+        saved = self.client.post(f'/api/analyses/{token}/save', json={
+            'notes': 'Inline review note', 'onenote_link': 'onenote.example/page',
+        }, headers=self.headers)
+        self.assertEqual(saved.status_code, 200)
+        record_id = saved.json['id']
+
+        detail = self.client.get(f'/api/events/{record_id}').json
+        self.assertEqual(detail['notes'], 'Inline review note')
+        self.assertEqual(detail['onenote_link'], 'https://onenote.example/page')
+        self.assertEqual(detail['cdc_utc_time'], '2026-06-10T18:35:46')
+
+        # Edit CDC UTC time and verify recalculated gap
+        edit_cdc = self.client.patch(f'/api/events/{record_id}', json={
+            'cdc_utc_time': '2026-06-10T18:35:50',
+        }, headers=self.headers)
+        self.assertEqual(edit_cdc.status_code, 200)
+        payload = json.loads(db.get_event_by_id(record_id)['result_json'])
+        self.assertEqual(payload['utc_gap_seconds'], 5)
+
+        # CSV export sanitizes leading formula characters
+        csv_resp = self.client.get('/api/events/export.csv?search=VAN-99')
+        self.assertEqual(csv_resp.status_code, 200)
+        csv_text = csv_resp.data.decode('utf-8')
+        self.assertIn("'=EVT-PATCHED", csv_text)
+        self.assertIn('Inline review note', csv_text)
 
 
 if __name__ == '__main__':

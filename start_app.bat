@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
-    echo Python environment is missing. Follow the setup steps in README.txt.
+    echo Python environment is missing. Follow the setup steps in README.md.
     pause
     exit /b 1
 )

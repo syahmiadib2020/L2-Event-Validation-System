@@ -1,49 +1,171 @@
 {% set r = result %}
+{% set timeline_payload = {
+  'window_start_ms': r.get('window_start_ms'),
+  'window_end_ms': r.get('window_end_ms'),
+  'window_start_min': r.get('window_start_min'),
+  'crash_minute': r.get('crash_minute'),
+  'crash_anchor_trelms': r.get('crash_anchor_trelms'),
+  'crash_anchor_source': r.get('crash_anchor_source', 'session_end'),
+  'airbag_first_trelms': r.get('airbag_first_trelms'),
+  'crash_first_trelms': r.get('crash_first_trelms'),
+  'hoo_active': r.get('hoo_active', False),
+  'hoo_active_timestamps': r.get('hoo_active_timestamps', []),
+  'hoo_start_min': r.get('hoo_start_min'),
+  'hoo_end_min': r.get('hoo_end_min'),
+  'alc_active': r.get('alc_active', False),
+  'swa_all_state_timestamps': r.get('swa_all_state_timestamps', {}),
+  'state_145_trelms': r.get('state_145_trelms'),
+  'state_146_trelms': r.get('state_146_trelms'),
+  'duration_s': r.get('duration_s'),
+  'duration_ms': r.get('duration_ms'),
+  'classification': r.get('classification', 'N/A'),
+  'indicator_at_145': r.get('indicator_at_145'),
+  'indicator_active': r.get('indicator_active'),
+  'indicator_context': r.get('indicator_context', []),
+  'is_relevant': r.get('is_relevant', False)
+} %}
 <article class="report">
-  <header class="report-heading"><h2>K2 Crash Analysis Report</h2><p>Final Year Project · {{ r.get('analysis_date', '') }}</p></header>
-  <p class="verdict {{ 'relevant' if r.get('is_relevant') else 'not-relevant' }}">{{ 'Reporting relevant' if r.get('is_relevant') else 'Not reporting relevant' }} · {{ r.get('classification', 'N/A') }}</p>
+  <header class="report-heading">
+    <div>
+      <h2>K2 Crash Analysis Report</h2>
+      <p class="mono">{{ r.get('event_id') or 'N/A' }} · {{ r.get('vehicle_van') or 'N/A' }} · {{ r.get('analysis_date', '') }}</p>
+    </div>
+    <div class="verdict-pill-group">
+      <span class="badge {{ 'relevant' if r.get('is_relevant') else 'not-relevant' }}">{{ 'Reporting relevant' if r.get('is_relevant') else 'Not reporting relevant' }}</span>
+      <span class="class-tag class-{{ r.get('classification', 'N/A')|lower|replace(' ', '-')|replace('/', '-') }}">{{ r.get('classification', 'N/A') }}</span>
+    </div>
+  </header>
+
+  <div class="decision-strip">
+    <div class="decision-step">
+      <span>1. Crash anchor</span>
+      <strong class="mono">{{ r.get('crash_anchor_source', 'session_end')|replace('_', ' ') }}</strong>
+      <small class="mono">{{ r.get('window_start_min') }}–{{ r.get('crash_minute') }} min</small>
+    </div>
+    <div class="decision-step">
+      <span>2. HOO status</span>
+      <strong>{{ 'Active' if r.get('hoo_active') else 'Inactive' }}</strong>
+      <small class="mono">{% if r.get('hoo_start_min') is not none %}{{ r.hoo_start_min }}–{{ r.hoo_end_min }} min{% else %}is_hoo_active = 0{% endif %}</small>
+    </div>
+    <div class="decision-step">
+      <span>3. Lane change</span>
+      <strong>{{ 'Active' if r.get('alc_active') else 'Inactive' }}</strong>
+      <small class="mono">{% if r.get('duration_s') is not none %}145→146: {{ r.duration_s }}s · Ind: {{ r.get('indicator_at_145') }}{% else %}No 145→146 pair{% endif %}</small>
+    </div>
+    <div class="decision-step">
+      <span>4. Verdict</span>
+      <strong>{{ 'Relevant' if r.get('is_relevant') else 'Not relevant' }}</strong>
+      <small class="mono">Class: {{ r.get('classification', 'N/A') }}</small>
+    </div>
+  </div>
+
+  <section class="timeline-box">
+    <div class="timeline-head">
+      <div>
+        <h3>30-second pre-crash signal timeline</h3>
+        <p class="muted small">Plotted from uploaded signal timestamps relative to the crash anchor.</p>
+      </div>
+      <div class="timeline-legend">
+        <span><i class="lg-hoo"></i>HOO</span>
+        <span><i class="lg-swa"></i>145→146</span>
+        <span><i class="lg-ind"></i>Indicator</span>
+        <span><i class="lg-crash"></i>Anchor</span>
+      </div>
+    </div>
+    <div class="timeline-stage">
+      <div class="timeline-canvas" data-timeline></div>
+      <div class="timeline-tip mono" data-timeline-tip hidden></div>
+    </div>
+    <script type="application/json" class="timeline-data">{{ timeline_payload|tojson }}</script>
+  </section>
+
   <h3>Event information</h3>
   <dl class="details-grid">
     {% for label, key in [('Event ID','event_id'),('VAN number','vehicle_van'),('Analyst','user_name'),('Session ID','session_id'),('E-Call time','safer_email_time'),('CDC time (UTC)','cdc_utc_time'),('E-Call time (UTC)','ecall_utc_time'),('Dashboard timestamp','dashboard_timestamp')] %}
-    <div><dt>{{ label }}</dt><dd>{{ r.get(key) or 'N/A' }}</dd></div>
+    {% set val = r.get(key) %}
+    {% if val and val != 'N/A' or key in ('event_id', 'vehicle_van', 'user_name') %}
+    <div><dt>{{ label }}</dt><dd class="{{ 'mono' if key in ('event_id','vehicle_van','session_id','safer_email_time','cdc_utc_time','ecall_utc_time') else '' }}">{{ val or 'N/A' }}</dd></div>
+    {% endif %}
     {% endfor %}
-    <div><dt>UTC time gap</dt><dd>{{ (r.utc_gap_seconds|string ~ ' seconds') if r.get('utc_gap_seconds') is not none else 'N/A' }}</dd></div>
-    <div><dt>Session duration</dt><dd>{{ r.get('session_duration_min') }} min</dd></div>
-    <div><dt>30-second window anchor</dt><dd>{{ r.get('crash_anchor_source', 'session_end')|replace('_', ' ') }}</dd></div>
-    <div><dt>Window (relative minutes)</dt><dd>{{ r.get('window_start_min') }} to {{ r.get('crash_minute') }}</dd></div>
+    {% if r.get('utc_gap_seconds') is not none %}
+    <div><dt>UTC time gap</dt><dd class="mono">{{ r.utc_gap_seconds }} seconds</dd></div>
+    {% endif %}
+    <div><dt>Session duration</dt><dd class="mono">{{ r.get('session_duration_min') }} min</dd></div>
+    <div><dt>30-second window anchor</dt><dd class="mono">{{ r.get('crash_anchor_source', 'session_end')|replace('_', ' ') }}</dd></div>
+    <div><dt>Window (relative minutes)</dt><dd class="mono">{{ r.get('window_start_min') }} to {{ r.get('crash_minute') }}</dd></div>
   </dl>
+
   <h3>Signal checks</h3>
-  <div class="table-scroll"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
-    <tr><td>HOO (is_hoo_active)</td><td>{{ 'Active' if r.get('hoo_active') else 'Inactive' }}</td></tr>
-    {% if r.get('hoo_start_min') is not none %}<tr><td>HOO active period</td><td>{{ r.hoo_start_min }} to {{ r.hoo_end_min }} min</td></tr>{% endif %}
-    <tr><td>Lane change</td><td>{{ 'Active' if r.get('alc_active') else 'Inactive' }}</td></tr>
-    <tr><td>Active control nominal state</td><td>{{ r.get('acns_value') }} · {{ r.get('acns_name', 'Unknown') }}</td></tr>
-    <tr><td>Warning state</td><td>{{ r.get('warning_state_value') }} · {{ r.get('warning_state_name', 'Unknown') }}</td></tr>
-    <tr><td>Airbag deployed</td><td>{{ 'Yes' if r.get('airbag_deployed') else ('No' if r.get('airbag_deployed') is sameas false else 'Unknown') }}</td></tr>
-    <tr><td>Crash signal present</td><td>{{ 'Yes' if r.get('is_crash_visible') else ('No' if r.get('is_crash_visible') is sameas false else 'Unknown') }}</td></tr>
-  </tbody></table></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Check</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>HOO (is_hoo_active)</td><td>{{ 'Active' if r.get('hoo_active') else 'Inactive' }}</td></tr>
+        {% if r.get('hoo_start_min') is not none %}<tr><td>HOO active period</td><td class="mono">{{ r.hoo_start_min }} to {{ r.hoo_end_min }} min</td></tr>{% endif %}
+        <tr><td>Lane change</td><td>{{ 'Active' if r.get('alc_active') else 'Inactive' }}</td></tr>
+        <tr><td>Active control nominal state</td><td class="mono">{{ r.get('acns_value') }} · {{ r.get('acns_name', 'Unknown') }}</td></tr>
+        <tr><td>Warning state</td><td class="mono">{{ r.get('warning_state_value') }} · {{ r.get('warning_state_name', 'Unknown') }}</td></tr>
+        <tr><td>Airbag deployed</td><td>{{ 'Yes' if r.get('airbag_deployed') else ('No' if r.get('airbag_deployed') is sameas false else 'Unknown') }}</td></tr>
+        <tr><td>Crash signal present</td><td>{{ 'Yes' if r.get('is_crash_visible') else ('No' if r.get('is_crash_visible') is sameas false else 'Unknown') }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <h3>SWA classification</h3>
   <dl class="details-grid">
-    <div><dt>State 145 (trelms)</dt><dd>{{ r.get('state_145_trelms') if r.get('state_145_trelms') is not none else 'N/A' }}</dd></div>
-    <div><dt>State 146 (trelms)</dt><dd>{{ r.get('state_146_trelms') if r.get('state_146_trelms') is not none else 'N/A' }}</dd></div>
-    <div><dt>Transition duration</dt><dd>{{ (r.duration_s|string ~ ' s') if r.get('duration_s') is not none else 'N/A' }}</dd></div>
-    <div><dt>Indicator at state 145</dt><dd>{{ r.get('indicator_at_145') if r.get('indicator_at_145') is not none else 'N/A' }}</dd></div>
+    <div><dt>State 145 (trelms)</dt><dd class="mono">{{ r.get('state_145_trelms') if r.get('state_145_trelms') is not none else 'N/A' }}</dd></div>
+    <div><dt>State 146 (trelms)</dt><dd class="mono">{{ r.get('state_146_trelms') if r.get('state_146_trelms') is not none else 'N/A' }}</dd></div>
+    <div><dt>Transition duration</dt><dd class="mono">{{ (r.duration_s|string ~ ' s') if r.get('duration_s') is not none else 'N/A' }}</dd></div>
+    <div><dt>Indicator at state 145</dt><dd class="mono">{{ r.get('indicator_at_145') if r.get('indicator_at_145') is not none else 'N/A' }}</dd></div>
   </dl>
+
   {% if r.get('swa_all_states_found') %}
-  <div class="table-scroll"><table><thead><tr><th>SWA state</th><th>Description</th><th>Timestamps (trelms)</th></tr></thead><tbody>
-  {% for state in r.swa_all_states_found %}<tr><td>{{ state }}</td><td>{{ state_names.get(state|int, state) }}</td><td>{{ r.get('swa_all_state_timestamps', {}).get(state|string, [])|join(', ') }}</td></tr>{% endfor %}
-  </tbody></table></div>
+  <div class="table-scroll spaced-table">
+    <table>
+      <thead><tr><th>SWA state</th><th>Description</th><th>Timestamps (trelms)</th></tr></thead>
+      <tbody>
+        {% for state in r.swa_all_states_found %}
+        <tr>
+          <td class="mono">{{ state }}</td>
+          <td>{{ state_names.get(state|int, state) }}</td>
+          <td class="mono small">{{ r.get('swa_all_state_timestamps', {}).get(state|string, [])|join(', ') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% endif %}
+
   {% if r.get('indicator_context') %}
-  <details><summary>Indicator evidence around state 145</summary><div class="table-scroll"><table><thead><tr><th>Timestamp</th><th>SWA state</th><th>Indicator</th></tr></thead><tbody>
-  {% for row in r.indicator_context %}<tr><td>{{ row.trelms }}</td><td>{{ row.qualifier_state }}</td><td>{{ row.indicator }}</td></tr>{% endfor %}
-  </tbody></table></div></details>
+  <details>
+    <summary>Indicator evidence around state 145 ({{ r.indicator_context|length }} rows)</summary>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Timestamp (trelms)</th><th>SWA state</th><th>Indicator</th></tr></thead>
+        <tbody>
+          {% for row in r.indicator_context %}
+          <tr class="mono"><td>{{ row.trelms }}</td><td>{{ row.qualifier_state }}</td><td>{{ row.indicator }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
   {% endif %}
+
   {% if r.get('dashboard_images') %}
   <h3>Dashboard graphs</h3>
-  {% for key, image in r.dashboard_images.items() %}<figure><img src="data:image/png;base64,{{ image }}" alt="{{ key|replace('_', ' ') }} graph"><figcaption>{{ key|replace('_', ' ')|title }}</figcaption></figure>{% endfor %}
-  {% else %}<p class="help">No dashboard graph images were included in this analysis.</p>{% endif %}
-  <h3>Summary</h3><p>{{ r.get('justification') or r.get('not_relevant_reason') or 'No explanation stored.' }}</p>
+  {% for key, image in r.dashboard_images.items() %}
+  <figure>
+    <img src="data:image/png;base64,{{ image }}" alt="{{ key|replace('_', ' ') }} graph">
+    <figcaption>{{ key|replace('_', ' ')|title }}</figcaption>
+  </figure>
+  {% endfor %}
+  {% else %}
+  <p class="help">No K2 Dashboard PDF graphs were attached to this analysis.</p>
+  {% endif %}
+
+  <h3>Summary</h3>
+  <p class="summary-text">{{ r.get('justification') or r.get('not_relevant_reason') or 'No explanation stored.' }}</p>
   {% for warning in r.get('warnings', []) %}<p class="notice warning">{{ warning }}</p>{% endfor %}
   {% for error in r.get('errors', []) %}<p class="notice error">{{ error }}</p>{% endfor %}
 </article>

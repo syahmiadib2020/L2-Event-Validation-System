@@ -2,12 +2,50 @@
 {% block title %}Report View | L2 Event Validator{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/reports.js') }}" defer></script>{% endblock %}
 {% block content %}
-<header class="page-header"><div><p class="eyebrow">Documentation</p><h1>Report View</h1><p>Review a saved event and its supporting evidence.</p></div></header>
-<section class="panel">
+<header class="page-header">
+  <div>
+    <h1>Report View</h1>
+    <p>Inspect saved validation reports, signal timelines, and PDF exports.</p>
+  </div>
+  {% if records %}
+  <div class="actions">
+    <button type="button" id="print-report" hidden>Print</button>
+    <a id="saved-pdf" class="button primary" hidden>Download PDF</a>
+  </div>
+  {% endif %}
+</header>
+
 {% if records %}
-  <label for="report-event">Saved event</label>
-  <div class="report-picker"><select id="report-event"><option value="">Select an event</option>{% for record in records %}<option value="{{ record.id }}">#{{ record.id }} — {{ record.event_id or record.van_number or 'Unlabelled' }} ({{ record.date_time }})</option>{% endfor %}</select><a id="saved-pdf" class="button" hidden>Download PDF</a></div>
-{% else %}<p class="empty-state">No saved events yet. <a href="/analysis">Run an analysis</a> to get started.</p>{% endif %}
+<div class="report-layout">
+  <aside class="panel report-list-panel">
+    <label for="report-filter" class="sr-only">Filter saved events</label>
+    <input id="report-filter" type="search" placeholder="Filter by event, VAN or class…">
+    <div id="report-list" class="report-list" role="listbox" aria-label="Saved events">
+      {% for record in records %}
+      <button
+        type="button"
+        class="report-item"
+        data-event-id="{{ record.id }}"
+        data-search="{{ (record.event_id or '')|lower }} {{ (record.van_number or '')|lower }} {{ (record.classification or '')|lower }} {{ (record.user_name or '')|lower }}"
+      >
+        <div class="report-item-top">
+          <strong class="mono">{{ record.event_id or ('#' ~ record.id) }}</strong>
+          <span class="class-tag class-{{ record.classification|lower|replace(' ', '-')|replace('/', '-') }}">{{ record.classification }}</span>
+        </div>
+        <div class="report-item-meta">
+          <span>{{ record.van_number or '—' }}</span>
+          <span class="mono">{{ (record.date_time or '')[:10] }}</span>
+        </div>
+      </button>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section id="saved-report" class="panel report-pane" hidden></section>
+</div>
+{% else %}
+<section class="panel">
+  <p class="empty-state">No saved events yet. <a href="/analysis">Run an analysis</a> to get started.</p>
 </section>
-<section id="saved-report" class="panel" hidden></section>
+{% endif %}
 {% endblock %}

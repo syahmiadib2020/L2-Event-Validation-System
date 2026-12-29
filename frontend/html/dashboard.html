@@ -2,38 +2,134 @@
 {% block title %}Dashboard | L2 Event Validator{% endblock %}
 {% block content %}
 <header class="page-header">
-  <div><p class="eyebrow">Overview</p><h1>Dashboard</h1><p>Saved L2 events at a glance.</p></div>
-  <a class="button primary" href="/analysis">New analysis</a>
+  <div>
+    <h1>Dashboard</h1>
+    <p>Saved L2 crash event summary and recent validations.</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="/api/events/export.csv">Export CSV</a>
+    <a class="button primary" href="/analysis">New analysis</a>
+  </div>
 </header>
+
 <section class="metrics" aria-label="Event totals">
-  <article class="metric"><p>Saved events</p><strong>{{ total }}</strong></article>
-  <article class="metric"><p>Reporting relevant</p><strong>{{ relevant }}</strong></article>
-  <article class="metric"><p>Not reporting relevant</p><strong>{{ total - relevant }}</strong></article>
+  <article class="metric">
+    <div class="metric-head"><span>Saved events</span></div>
+    <strong class="mono">{{ total }}</strong>
+    <p class="metric-sub">{{ analyst_count }} registered analyst{{ '' if analyst_count == 1 else 's' }}</p>
+  </article>
+  <article class="metric metric-relevant">
+    <div class="metric-head"><span>Reporting relevant</span><span class="mono metric-pct">{{ relevance_pct }}%</span></div>
+    <strong class="mono">{{ relevant }}</strong>
+    <p class="metric-sub">HOO or ALC active in 30s window</p>
+  </article>
+  <article class="metric metric-not-relevant">
+    <div class="metric-head"><span>Not relevant</span><span class="mono metric-pct">{{ (100 - relevance_pct) if total else 0 }}%</span></div>
+    <strong class="mono">{{ not_relevant }}</strong>
+    <p class="metric-sub">No active L2 control in window</p>
+  </article>
+  <article class="metric metric-muted">
+    <div class="metric-head"><span>No OneNote link</span></div>
+    <strong class="mono">{{ missing_ref }}</strong>
+    <p class="metric-sub">Records without external reference</p>
+  </article>
 </section>
+
 <div class="two-columns">
   <section class="panel">
-    <h2>Classifications</h2>
-    {% for label, count in counts.items() %}
-    <div class="classification-row"><span>{{ label }}</span><progress value="{{ count }}" max="{{ total if total else 1 }}">{{ count }}</progress><strong>{{ count }}</strong></div>
-    {% endfor %}
-    {% if not total %}<p class="muted">Run an analysis to add your first event.</p>{% endif %}
+    <div class="section-heading">
+      <h2>Classifications</h2>
+      <span class="muted small mono">{{ total }} total</span>
+    </div>
+    {% if total %}
+    <div class="stacked-bar" aria-hidden="true">
+      {% set swa_w = (counts['SWA'] / total * 100) %}
+      {% set eswa_w = (counts['eSWA'] / total * 100) %}
+      {% set alc_w = (counts['ALC'] / total * 100) %}
+      {% set other_w = (counts['Other / N/A'] / total * 100) %}
+      {% if counts['SWA'] %}<span class="seg-swa" style="width: {{ '%.2f'|format(swa_w) }}%" title="SWA: {{ counts['SWA'] }}"></span>{% endif %}
+      {% if counts['eSWA'] %}<span class="seg-eswa" style="width: {{ '%.2f'|format(eswa_w) }}%" title="eSWA: {{ counts['eSWA'] }}"></span>{% endif %}
+      {% if counts['ALC'] %}<span class="seg-alc" style="width: {{ '%.2f'|format(alc_w) }}%" title="ALC: {{ counts['ALC'] }}"></span>{% endif %}
+      {% if counts['Other / N/A'] %}<span class="seg-other" style="width: {{ '%.2f'|format(other_w) }}%" title="Other / N/A: {{ counts['Other / N/A'] }}"></span>{% endif %}
+    </div>
+    {% endif %}
+    <div class="class-list">
+      {% set meta = [
+        ('SWA', 'seg-swa', 'Indicator active, >= 1.0s'),
+        ('eSWA', 'seg-eswa', 'Indicator active, < 1.0s'),
+        ('ALC', 'seg-alc', 'Indicator inactive'),
+        ('Other / N/A', 'seg-other', 'Not relevant or incomplete')
+      ] %}
+      {% for label, cls_name, desc in meta %}
+      {% set count = counts[label] %}
+      {% set pct = ((count / total * 100)|round|int) if total else 0 %}
+      <div class="class-row">
+        <div class="class-name">
+          <span class="swatch {{ cls_name }}"></span>
+          <span>{{ label }}</span>
+          <small>{{ desc }}</small>
+        </div>
+        <div class="class-val mono">
+          <strong>{{ count }}</strong>
+          <span>{{ pct }}%</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="panel-foot mono">
+      <span>Window: 30.0s pre-crash</span>
+      <span>SWA threshold: 1000ms</span>
+    </div>
   </section>
+
   <section class="panel">
-    <h2>Recent events</h2>
+    <div class="section-heading">
+      <h2>Recent events</h2>
+      <a class="small" href="/event-history">View all</a>
+    </div>
     {% if records %}
-    <div class="table-scroll"><table><thead><tr><th>Event</th><th>VAN</th><th>Class</th></tr></thead><tbody>
-      {% for record in records %}<tr><td><a href="/reports?event={{ record.id }}">{{ record.event_id or ('#' ~ record.id) }}</a></td><td>{{ record.van_number or '—' }}</td><td>{{ record.classification }}</td></tr>{% endfor %}
-    </tbody></table></div>
-    {% else %}<p class="empty-state">No saved events yet.</p>{% endif %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Event / VAN</th>
+            <th>Relevance</th>
+            <th>Class</th>
+            <th>Analyst</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in records %}
+          <tr>
+            <td>
+              <strong class="mono">{{ record.event_id or ('#' ~ record.id) }}</strong>
+              <small>{{ record.van_number or '—' }}</small>
+            </td>
+            <td>
+              <span class="badge {{ 'relevant' if record.relevant == 'Relevant' else 'not-relevant' }}">{{ record.relevant }}</span>
+            </td>
+            <td>
+              <span class="class-tag class-{{ record.classification|lower|replace(' ', '-')|replace('/', '-') }}">{{ record.classification }}</span>
+            </td>
+            <td class="muted">{{ record.user_name or '—' }}</td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <a class="button" href="/reports?event={{ record.id }}">Report</a>
+                <a class="button" href="/api/events/{{ record.id }}/pdf">PDF</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>No saved events yet.</p>
+      <a class="button primary" href="/analysis">Run first analysis</a>
+    </div>
+    {% endif %}
   </section>
 </div>
-<section class="panel">
-  <h2>How to use</h2>
-  <ol class="steps">
-    <li>Select an analyst and upload the four signal files in <a href="/analysis">Analysis</a>.</li>
-    <li>Add event details and an optional K2 Dashboard PDF.</li>
-    <li>Run validation, review the result, then download the PDF or save the event.</li>
-    <li>Use Event History to search records and edit notes or OneNote links.</li>
-  </ol>
-</section>
 {% endblock %}

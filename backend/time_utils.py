@@ -1,6 +1,6 @@
 """
 E-Call / CDC timestamp parsing and Germany local-time <-> UTC conversion.
-Final Year Project - Adib Syahmi 2023114045
+Final Year Project - Adib Syahmi
 """
 
 import re

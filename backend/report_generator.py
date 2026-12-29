@@ -1,10 +1,10 @@
-import math
 """
 PDF Report Generator
-Final Year Project - Adib Syahmi 2023114045
+Final Year Project - Adib Syahmi
 """
 
 import io
+import math
 from datetime import timedelta
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors

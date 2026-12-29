@@ -1,4 +1,4 @@
-// Shared HTTP and notification helpers. No libraries or build step are needed.
+// Shared HTTP, escaping, and notification helpers.
 let messageTimer;
 
 function showMessage(text, isError = false) {
@@ -7,13 +7,16 @@ function showMessage(text, isError = false) {
   box.className = isError ? 'message error' : 'message';
   box.hidden = false;
   clearTimeout(messageTimer);
-  messageTimer = setTimeout(() => { box.hidden = true; }, isError ? 15000 : 6000);
+  messageTimer = setTimeout(() => { box.hidden = true; }, isError ? 12000 : 5000);
 }
 
 async function api(url, options = {}) {
   const headers = new Headers(options.headers);
-  headers.set('X-CSRF-Token', document.querySelector('meta[name="csrf-token"]').content);
-  if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  const csrf = document.querySelector('meta[name="csrf-token"]');
+  if (csrf) headers.set('X-CSRF-Token', csrf.content);
+  if (options.body && !(options.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
   const response = await fetch(url, { ...options, headers });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
@@ -26,6 +29,11 @@ async function api(url, options = {}) {
 function escapeHtml(value) {
   const replacements = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   return String(value ?? '').replace(/[&<>"']/g, character => replacements[character]);
+}
+
+function classTagClass(classification) {
+  const slug = String(classification || 'na').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return `class-tag class-${slug}`;
 }
 
 document.querySelectorAll('[data-close-dialog]').forEach(button => {

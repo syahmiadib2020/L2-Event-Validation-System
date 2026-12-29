@@ -1,7 +1,7 @@
 """
 Dashboard PDF Parser
 Extracts metadata and graph section images from K2 Dashboard PDF exports.
-Final Year Project - Adib Syahmi 2023114045
+Final Year Project - Adib Syahmi
 """
 
 import re
@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 try:
-    import fitz  # PyMuPDF
+    import pymupdf as fitz
     FITZ_AVAILABLE = True
 except ImportError:
     FITZ_AVAILABLE = False

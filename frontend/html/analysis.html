@@ -2,57 +2,173 @@
 {% block title %}Analysis | L2 Event Validator{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/analysis.js') }}" defer></script>{% endblock %}
 {% block content %}
-<header class="page-header"><div><p class="eyebrow">Validation</p><h1>Analysis</h1><p>Upload signal files and check an L2 event.</p></div></header>
-<section class="panel">
-  <div class="section-heading"><h2>Analyst</h2><button type="button" id="add-analyst">Add analyst</button></div>
-  <label for="analyst">Analyst running this analysis</label>
-  <select id="analyst" name="analyst_id" form="analysis-form" required>
-    <option value="">Select an analyst</option>
-    {% for analyst in analysts %}<option value="{{ analyst.id }}">{{ analyst.name }} ({{ analyst.employee_id }})</option>{% endfor %}
-  </select>
+<header class="page-header">
+  <div>
+    <h1>Analysis</h1>
+    <p>Upload the four signal files, enter event details, and run L2 validation.</p>
+  </div>
+  {% if samples %}
+  <div class="sample-bar">
+    <select id="sample-select" aria-label="Bundled sample event">
+      <option value="">Load sample event…</option>
+      {% for prefix in samples %}<option value="{{ prefix }}">{{ prefix }}</option>{% endfor %}
+    </select>
+    <button type="button" id="load-sample">Load</button>
+  </div>
+  {% endif %}
+</header>
+
+<section class="panel analyst-bar">
+  <div class="analyst-field">
+    <label for="analyst">Analyst</label>
+    <select id="analyst" name="analyst_id" form="analysis-form" required>
+      <option value="">Select an analyst</option>
+      {% for analyst in analysts %}<option value="{{ analyst.id }}">{{ analyst.name }} ({{ analyst.employee_id }})</option>{% endfor %}
+    </select>
+  </div>
+  <div class="analyst-actions">
+    <button type="button" id="add-analyst">Add analyst</button>
+    <span id="slot-summary" class="mono muted small">0 / 4 signals loaded</span>
+  </div>
 </section>
+
 <form id="analysis-form" enctype="multipart/form-data">
   <div class="analysis-columns">
     <section class="panel">
-      <h2>Signal files</h2>
-      <p class="muted">Upload one file for each type: Active Control, SWA/Indicator, Is Crash and Airbag Deploy.</p>
-      <label for="signals">Four signal files · CSV, XLSX or XLS</label>
-      <input id="signals" type="file" name="signals" accept=".csv,.xlsx,.xls" multiple required>
-      <ul id="file-list" class="file-list"></ul>
+      <div class="section-heading">
+        <h2>Signal files</h2>
+        <span class="muted small">CSV, XLSX or XLS</span>
+      </div>
+
+      <div id="signal-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop signal files or click to select">
+        <input id="signals" type="file" name="signals" accept=".csv,.xlsx,.xls" multiple hidden>
+        <p class="dropzone-title">Drop all four signal files here or click to browse</p>
+        <p class="dropzone-sub">Files are matched to their signal slot automatically by column header.</p>
+      </div>
+
+      <div class="signal-slots" id="signal-slots">
+        {% for slot_key, slot_title, slot_hint in [
+          ('active_control', 'Active Control', 'trelms, is_hoo_active'),
+          ('swa', 'SWA / Indicator', 'trelms, qualifierfunctionswa'),
+          ('is_crash', 'Is Crash', 'trelms, is_crash'),
+          ('airbag', 'Airbag Deploy', 'trelms, is_airbag_deployed')
+        ] %}
+        <div class="signal-slot" data-slot="{{ slot_key }}">
+          <input type="file" class="slot-input" data-slot-input="{{ slot_key }}" accept=".csv,.xlsx,.xls" hidden>
+          <div class="slot-head">
+            <span class="slot-name">{{ slot_title }}</span>
+            <span class="slot-state" data-slot-state>Required</span>
+          </div>
+          <div class="slot-file mono" data-slot-file>{{ slot_hint }}</div>
+          <div class="slot-actions">
+            <button type="button" class="link-btn" data-slot-pick="{{ slot_key }}">Choose file</button>
+            <button type="button" class="link-btn danger" data-slot-clear="{{ slot_key }}" hidden>Clear</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
       <hr>
-      <label for="dashboard">K2 Dashboard PDF <span class="muted">(optional)</span></label>
-      <input id="dashboard" type="file" name="dashboard" accept=".pdf">
-      <p class="help">Includes the PDF's session details and graph screenshots in your report.</p>
+
+      <div class="pdf-upload">
+        <div class="section-heading">
+          <label for="dashboard" class="inline-label">K2 Dashboard PDF <span class="muted">(optional)</span></label>
+          <button type="button" id="clear-dashboard" class="link-btn danger" hidden>Remove</button>
+        </div>
+        <input id="dashboard" type="file" name="dashboard" accept=".pdf">
+        <p class="help">Extracts session details and graph screenshots into the report and PDF export.</p>
+      </div>
     </section>
+
     <section class="panel">
       <h2>Event details</h2>
-      <label for="event-id">Event ID</label><input id="event-id" name="event_id" placeholder="EVT-2026-0001">
-      <label for="van">VAN number</label><input id="van" name="vehicle_van" placeholder="Vehicle VAN">
+      <div class="field-pair">
+        <div>
+          <label for="event-id">Event ID</label>
+          <input id="event-id" name="event_id" placeholder="EVT-2026-0001">
+        </div>
+        <div>
+          <label for="van">VAN number</label>
+          <input id="van" name="vehicle_van" placeholder="Vehicle VAN">
+        </div>
+      </div>
+
       <label for="time-mode">Time entry</label>
-      <select id="time-mode"><option value="picker">Pick date and time</option><option value="manual">Type manually</option></select>
-      <div id="picker-times">
-        <label for="ecall-picker">E-Call · Germany local time</label><input id="ecall-picker" type="datetime-local" step="1">
-        <label for="cdc-picker">CDC · UTC</label><input id="cdc-picker" type="datetime-local" step="1">
+      <select id="time-mode">
+        <option value="picker">Pick date and time</option>
+        <option value="manual">Type manually</option>
+      </select>
+
+      <div id="picker-times" class="field-pair">
+        <div>
+          <label for="ecall-picker">E-Call (Germany local)</label>
+          <input id="ecall-picker" type="datetime-local" step="1">
+        </div>
+        <div>
+          <label for="cdc-picker">CDC (UTC)</label>
+          <input id="cdc-picker" type="datetime-local" step="1">
+        </div>
       </div>
+
       <div id="manual-times" hidden>
-        <label for="ecall-manual">E-Call date and time</label><input id="ecall-manual" placeholder="10 June 2026, 20:35:55 CEST">
-        <label for="cdc-manual">CDC date and time (UTC)</label><input id="cdc-manual" placeholder="10 June 2026, 18:35:46">
+        <label for="ecall-manual">E-Call date and time (Germany local)</label>
+        <input id="ecall-manual" placeholder="10 June 2026, 20:35:55 CEST">
+        <label for="cdc-manual">CDC date and time (UTC)</label>
+        <input id="cdc-manual" placeholder="10 June 2026, 18:35:46">
       </div>
-      <p class="help">E-Call is converted from Germany local time to UTC. Leave unknown times blank.</p>
+
+      <div id="utc-preview" class="utc-preview" hidden>
+        <div class="utc-row"><span>Germany timezone</span><strong id="utc-tz" class="mono">—</strong></div>
+        <div class="utc-row"><span>E-Call in UTC</span><strong id="utc-ecall" class="mono">—</strong></div>
+        <div class="utc-row"><span>E-Call / CDC gap</span><strong id="utc-gap" class="mono">—</strong></div>
+      </div>
+
+      <p class="help">E-Call is converted from Germany local time (CET/CEST) to UTC. Leave unknown times blank.</p>
+
+      <div class="form-actions">
+        <button id="run-validation" class="primary" type="submit">Run validation</button>
+        <button id="update-metadata" type="button" hidden>Apply detail changes</button>
+        <button id="reset-analysis" type="reset">Reset</button>
+      </div>
+      <p id="analysis-status" class="status-line" role="status"></p>
     </section>
   </div>
-  <div class="actions"><button id="run-validation" class="primary" type="submit">Run validation</button><button id="reset-analysis" type="reset">Reset analysis</button><span id="analysis-status" role="status"></span></div>
 </form>
+
 <section id="analysis-result" class="panel" hidden>
-  <div class="section-heading"><h2>Validation result</h2><div class="actions"><a id="download-report" class="button" href="#">Download PDF</a><button id="save-event" class="primary">Save event</button></div></div>
+  <div class="section-heading">
+    <h2>Validation result</h2>
+    <div class="actions">
+      <a id="download-report" class="button" href="#">Download PDF</a>
+      <button id="save-event" class="primary" type="button">Save event</button>
+    </div>
+  </div>
+
+  <div class="save-extras">
+    <div>
+      <label for="save-onenote">OneNote link <span class="muted">(optional)</span></label>
+      <input id="save-onenote" placeholder="https://…">
+    </div>
+    <div>
+      <label for="save-notes">Analyst notes <span class="muted">(optional)</span></label>
+      <input id="save-notes" placeholder="Notes saved with this record">
+    </div>
+  </div>
+
   <div id="result-content"></div>
 </section>
+
 <dialog id="analyst-dialog">
   <form id="analyst-form">
     <h2>Add analyst</h2>
-    <label for="analyst-name">Name</label><input id="analyst-name" name="name" required maxlength="150">
-    <label for="employee-id">Employee ID</label><input id="employee-id" name="employee_id" required maxlength="100">
-    <div class="actions"><button type="submit" class="primary">Save analyst</button><button type="button" data-close-dialog>Cancel</button></div>
+    <label for="analyst-name">Name</label>
+    <input id="analyst-name" name="name" required maxlength="150">
+    <label for="employee-id">Employee ID</label>
+    <input id="employee-id" name="employee_id" required maxlength="100">
+    <div class="actions">
+      <button type="submit" class="primary">Save analyst</button>
+      <button type="button" data-close-dialog>Cancel</button>
+    </div>
   </form>
 </dialog>
 {% endblock %}

@@ -1,6 +1,6 @@
 # L2 Event Validator
 
-Final year project by Adib Syahmi Bin Azman (2023114045), focused on L2 event validation and reporting.
+Final year project by Adib Syahmi Bin Azman, focused on L2 event validation and reporting.
 
 The website uses HTML, CSS and JavaScript for its interface. Flask connects the pages to the Python validation engine, SQLite database and PDF generator.
 
@@ -15,7 +15,7 @@ cd C:\Users\adib\Desktop\l2_validator_new
 .\.venv\Scripts\python.exe app.py
 ```
 
-Keep the terminal open while using the app. Press Ctrl+C or double-click `stop_app.bat` in the project folder to stop it. The stop script checks that the server on port 5000 belongs to this project. The app now runs on port 5000. The old `streamlit run app.py` command is no longer used.
+Keep the terminal open while using the app. Press Ctrl+C or double-click `stop_app.bat` in the project folder to stop it. The stop script checks that the server on port 5000 belongs to this project. The app runs on port 5000.
 
 ## First-time setup on another computer
 
@@ -80,7 +80,7 @@ Changing inputs clears the current result. Run validation again before saving or
 
 `database/l2_events.db` stores saved events and analysts. It is created automatically if missing. Back it up before moving the app or replacing the project folder. The `sample_files` folder contains sample signal files.
 
-`backups/` contains the source and database backup made before the HTML/CSS/JavaScript migration. It excludes the virtual environment, editor settings and caches. `logs/` contains logs and the process ID when started by an external helper. These folders stay inside this project. `backups/legacy-files/` contains the previous saved webpage, its helper script and old Streamlit settings.
+`backups/` contains the source and database backup made before the HTML/CSS/JavaScript migration. It excludes the virtual environment, editor settings and caches. `logs/` contains logs and the process ID when started by an external helper. These folders stay inside this project. `backups/legacy-files/` contains the previous saved webpage, its helper script and old application settings.
 
 ## Validation rules
 
